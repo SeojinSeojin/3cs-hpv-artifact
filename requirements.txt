@@ -1,0 +1,25 @@
+# 3Cs HPV project: scoring (GPU server) + analysis
+# Install torch FIRST with the build that matches your CUDA, e.g.
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+# then: pip install -r requirements.txt
+
+# ---- model scoring (run_hesitancy, run_relevance, run_full_corpus, cot_scorer)
+transformers>=5.5.0        # Gemma 4 needs 5.5+, Qwen3.5 needs 5.0+
+accelerate                 # device_map="auto"
+huggingface_hub
+kernels                    # gpt-oss MXFP4. If gpt-oss fails with
+                           # "grouped_mm ... mat2 is on cpu", install the exact
+                           # kernels version the error log names, then pin both
+                           # transformers and kernels to what works
+# bitsandbytes             # only if you use --load-4bit
+
+# ---- data and analysis
+numpy
+pandas
+openpyxl                   # reading/writing hpv_all.xlsx
+scikit-learn
+scipy                      # power.py
+statsmodels                # analysis_mix / groups / threads / ts
+matplotlib
+ftfy                       # text cleanup in run_hesitancy
+tabulate                   # pandas .to_markdown() in error_analysis.py
