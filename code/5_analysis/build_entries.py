@@ -58,6 +58,8 @@ def main():
     ap.add_argument("--sheet-name", default="hpv_reddit_data_all")
     ap.add_argument("--gold", default="gold_merged.csv")
     ap.add_argument("--corpus-glob", default="corpus_*.csv")
+    ap.add_argument("--final", default=None,
+                    help="hpv_all_final.csv: gold posts in it are added with their human labels")
     ap.add_argument("--out", default="entries.csv")
     args = ap.parse_args()
 
@@ -128,6 +130,35 @@ def main():
         raise SystemExit(f"no corpus files matched {args.corpus_glob}")
 
     e = pd.concat(frames, ignore_index=True)
+    e["label_source"] = "model"
+
+    # Gold posts are not scored by the models (--exclude-gold); they enter
+    # every analysis with their human labels instead. Hesitant pole:
+    # confidence -1, complacency +1. An axis left blank by the annotator did
+    # not speak to that axis and counts as not hesitant on it.
+    if args.final and os.path.exists(args.gold):
+        fin = read_any(args.final)
+        fin["entry_id"] = fin["entry_id"].astype(str)
+        per = fin.set_index("entry_id")["period"].astype(str).str.upper().str.replace("-", "_")
+        g = read_any(args.gold)
+        g["entry_id"] = g["entry_id"].astype(str)
+        g = g[g.entry_id.isin(per.index)].drop_duplicates("entry_id")
+        pole = {"confidence": -1, "complacency": 1}
+        lab = pd.DataFrame({"item_id": g.entry_id, "period": g.entry_id.map(per)})
+        for a in AXES:
+            v = pd.to_numeric(g[a], errors="coerce") if a in g.columns else np.nan
+            lab[f"pred_{a}"] = (v == pole[a]).astype(int).to_numpy()
+            lab[f"p_{a}"] = np.nan
+        # Some gold posts were scored anyway (run_full_corpus skips only those
+        # with a confidence/complacency/convenience label it recognises). The
+        # human label wins for every gold post, so drop their model rows.
+        replaced = int(e.item_id.isin(set(lab.item_id)).sum() / max(e.model.nunique(), 1))
+        e = e[~e.item_id.isin(set(lab.item_id))]
+        if len(lab):
+            e = pd.concat([e] + [lab.assign(model=m, label_source="human")
+                                 for m in e.model.unique()], ignore_index=True)
+        print(f"  {len(lab)} gold posts enter with human labels for each model "
+              f"({replaced} of them had model scores, which were replaced)")
     e = e.merge(meta, on="item_id", how="left")
     e["is_labelled"] = e["item_id"].isin(labelled)
     pcols = [f"pred_{a}" for a in AXES if f"pred_{a}" in e.columns]

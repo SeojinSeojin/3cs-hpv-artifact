@@ -7,7 +7,8 @@ be assumed rather than estimated. A monthly proportion, fitted with a
 segmented model, lets the level and the slope move at the two policy dates
 and reports each separately.
 
-The share of entries from debate-oriented subreddits enters as a covariate,
+The share of entries from vaccine-focused subreddits (the collection category,
+see code/common/communities.py) enters as a covariate,
 so a shift in which communities posted that month is not read as a change in
 what they said.
 
@@ -18,10 +19,12 @@ import argparse
 import numpy as np
 import pandas as pd
 
-DEBATE = {"DebateVaccines", "vaxxhappened", "antivax", "StopMandatoryVaccine",
-          "skeptic", "unvaccinated"}
-COVID_START = "2020-03"   # WHO pandemic declaration
-POST_START = "2023-05"    # end of the US public health emergency
+from communities import is_debate   # vaccine-focused collection category
+# Breakpoints match the study periods (build_final.py): Covid starts
+# 2020-02-01, Post-Covid 2023-05-06. Months are the unit, so May 2023
+# (26 of its 31 days are Post-Covid) opens the Post-Covid segment.
+COVID_START = "2020-02"
+POST_START = "2023-05"
 
 
 def main():
@@ -41,7 +44,7 @@ def main():
     for model, d in e.groupby("model"):
         m = (d.groupby("month")
                .agg(total=(y, "size"), hesitant=(y, "sum"),
-                    debate=("subreddit", lambda s: s.isin(DEBATE).mean()))
+                    debate=("subreddit", lambda s: s.map(is_debate).mean()))
                .reset_index())
         m["model"] = model
         m["rate"] = m.hesitant / m.total

@@ -4,16 +4,16 @@ analysis_groups.py — do trends differ by community type?
 (advisor's Priority 1, step 5)
 
 The crude decline largely disappears once subreddit composition is held
-fixed, so the aggregate rate is not the finding. What the per-subreddit
-table suggests instead is that the trends run in opposite directions:
-hesitancy rises inside clinical-question communities and falls inside
-oppositional ones. That pattern is visible by eye in every model, which is
-why it needs a formal test rather than a reading of the table.
+fixed, so the aggregate rate is not the finding. This asks whether the period
+trend differs between kinds of community.
 
-Subreddits are grouped into three kinds, and a period x group interaction
-asks whether the period effect differs between them. A significant
-interaction is the claim; the aggregate rate is then a composition artifact
-on top of it.
+Communities are the collection categories fixed in the scraper
+(code/common/communities.py): hpv_focused, vaccine_focused, medical,
+womens_health, general_social. They were set before any data were seen and
+the collection cannot be repeated, so no grouping is chosen after the fact.
+A period x category interaction (reference: vaccine_focused), with standard
+errors clustered by thread, tests whether the trends differ. Categories with
+fewer than --min-cell entries in any period are left out of the model.
 
 USAGE
     python analysis_groups.py --entries entries.csv
@@ -25,22 +25,9 @@ import pandas as pd
 
 PERIODS = ["PRE_COVID", "COVID", "POST_COVID"]
 
-GROUPS = {
-    # communities organised around arguing about vaccines
-    "debate": {"DebateVaccines", "vaxxhappened", "antivax", "VACCINES",
-               "Vaccine", "StopMandatoryVaccine", "skeptic", "unvaccinated"},
-    # communities organised around having, or fearing, the condition
-    "clinical": {"HPV", "PreCervicalCancer", "Warts", "CervicalCancer",
-                 "AskDocs", "HeadandNeckCancer", "HNSCC", "Health",
-                 "medicine"},
-}
+from communities import category, ORDER   # collection categories (scrape_reddit.py)
 
-
-def assign(sub):
-    for g, members in GROUPS.items():
-        if sub in members:
-            return g
-    return "other"
+REF = "vaccine_focused"   # reference group in the interaction model
 
 
 def wilson(k, n, z=1.96):
@@ -61,7 +48,7 @@ def main():
     args = ap.parse_args()
 
     e = pd.read_csv(args.entries)
-    e["group"] = e["subreddit"].map(assign)
+    e["group"] = e["subreddit"].map(category)
     y = args.outcome
 
     unmapped = e[e.group == "other"].subreddit.value_counts()
@@ -71,13 +58,13 @@ def main():
 
     for model, d in e.groupby("model"):
         print(f"\n{'=' * 72}\n{model}  |  outcome = {y}\n{'=' * 72}")
-        print(f"\n  {'group':<10}" + "".join(f"{p:>22}" for p in PERIODS)
+        print(f"\n  {'group':<16}" + "".join(f"{p:>22}" for p in PERIODS)
               + f"{'Pre->Post':>12}")
-        for g in ["debate", "clinical", "other"]:
+        for g in ORDER + ["other"]:
             s = d[d.group == g]
             if not len(s):
                 continue
-            row = f"  {g:<10}"
+            row = f"  {g:<16}"
             vals = {}
             for per in PERIODS:
                 gg = s[s.period == per]
@@ -97,23 +84,27 @@ def main():
         except ImportError:
             print("\n  (statsmodels not installed; skipping the test)")
             continue
-        dd = d[d.group.isin(["debate", "clinical"])].dropna(
-            subset=["period", "group"]).copy()
-        if dd.group.nunique() < 2:
+        # groups with enough entries in every period; the rest would make the
+        # interaction terms inestimable
+        ok = [g for g in ORDER
+              if all((d[(d.group == g) & (d.period == p)].shape[0] >= args.min_cell) for p in PERIODS)]
+        if REF not in ok or len(ok) < 2:
+            print(f"\n  interaction skipped: groups with >= {args.min_cell} per period: {ok}")
             continue
+        dd = d[d.group.isin(ok)].dropna(subset=["period", "group"]).copy()
         dd["yv"] = dd[y].astype(int)
         dd["period"] = pd.Categorical(dd["period"], categories=PERIODS)
         dd["group"] = pd.Categorical(dd["group"],
-                                     categories=["debate", "clinical"])
+                                     categories=[REF] + [g for g in ok if g != REF])
         try:
             f = smf.logit("yv ~ C(period) * C(group) + C(entry_type)",
                           data=dd).fit(disp=0, cov_type="cluster",
                                        cov_kwds={"groups": dd["thread_id"]})
             print("\n  period x group interaction "
-                  "(reference: PRE_COVID, debate), SEs clustered by thread")
+                  f"(reference: PRE_COVID, {REF}), SEs clustered by thread")
             for k in f.params.index:
                 if ":" in k:
-                    print(f"    {k:<46}OR {np.exp(f.params[k]):>7.3f}"
+                    print(f"    {k:<52}OR {np.exp(f.params[k]):>7.3f}"
                           f"   p={f.pvalues[k]:.4f}")
             sig = any(f.pvalues[k] < 0.05 for k in f.params.index if ":" in k)
             print("\n  -> " + ("the period trend differs between community "

@@ -36,9 +36,9 @@ fi
 
 if want 3; then
   say "3. 3Cs classifier on the labelled set (M1_definition is the main method)"
-  # Same as './run.sh llm' in the original launcher (archive/run.sh).
+  # As './run.sh llm' in the original launcher (archive/run.sh), minus convenience.
   $PY code/common/run_hesitancy.py $GOLD3C --outdir $R/llm --modes llm \
-         --methods M1_naive M1_definition M2_facets \
+         --methods M1_naive M1_definition M2_facets --axes confidence complacency \
          --llm-models default --llm-batch-size 8 --bootstrap 2000
   $PY code/3_classifier/power.py --n 261 | tee $R/power.txt
 fi
