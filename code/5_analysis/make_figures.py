@@ -26,17 +26,13 @@ OUTCOME, REPS, FIG_DIR = args.outcome, args.reps, args.figdir
 os.makedirs(FIG_DIR, exist_ok=True)
 PERIODS = ['PRE_COVID', 'COVID', 'POST_COVID']
 PLAB = ['Pre', 'Covid', 'Post']
-GROUPS = {
-    'debate': {'DebateVaccines','vaxxhappened','antivax','VACCINES','Vaccine',
-               'StopMandatoryVaccine','skeptic','unvaccinated'},
-    'clinical': {'HPV','PreCervicalCancer','Warts','CervicalCancer','AskDocs',
-                 'HeadandNeckCancer','HNSCC','Health','medicine'}}
+from communities import category, ORDER, is_debate   # collection categories
 plt.rcParams.update({'figure.dpi': 110, 'axes.spines.top': False,
                      'axes.spines.right': False, 'font.size': 10})
 
 e = pd.read_csv(args.entries, low_memory=False)
 e = e[e.period.isin(PERIODS)]
-e['group'] = e.subreddit.map(lambda s: next((g for g, m in GROUPS.items() if s in m), 'other'))
+e['group'] = e.subreddit.map(category)
 models = sorted(e.model.unique())
 short = lambda m: m.split('/')[-1]
 
@@ -81,19 +77,20 @@ for m in models:
     r = mm.k.rolling(3, min_periods=1).sum() / mm.n.rolling(3, min_periods=1).sum()
     a1.plot(r.index, r.values, label=short(m), lw=1.5)
 d0 = e[e.model == models[0]].dropna(subset=['month'])
-ds = d0.groupby('month').group.apply(lambda s: (s == 'debate').mean()).sort_index()
+ds = d0.groupby('month').group.apply(lambda s: (s == 'vaccine_focused').mean()).sort_index()
 ds.index = pd.PeriodIndex(ds.index, freq='M').to_timestamp()
 a2.fill_between(ds.index, ds.values, color='gray', alpha=.5)
 for a in (a1, a2):
     for t in ('2020-03-01', '2023-05-01'): a.axvline(pd.Timestamp(t), ls='--', c='k', lw=.8)
 a1.set_ylabel(f'{OUTCOME} rate'); a1.yaxis.set_major_formatter('{x:.0%}'); a1.legend(frameon=False, ncol=4)
-a2.set_ylabel('debate share'); a2.yaxis.set_major_formatter('{x:.0%}')
+a2.set_ylabel('vaccine-focused\nshare'); a2.yaxis.set_major_formatter('{x:.0%}')
 a1.set_title('Monthly rate (3-month rolling); dashed = Covid start, PHE end')
 save(f, 'fig2_monthly')
 
 # ---- 3. community type x period ----
-f, axs = grid(len(models)); gs = ['debate', 'clinical', 'other']; w = 0.27
-cols = {'debate': '#C44E52', 'clinical': '#55A868', 'other': '#8C8C8C'}
+gs = [g for g in ORDER if (e.group == g).any()]; w = 0.8 / len(gs)
+f, axs = grid(len(models))
+cols = dict(zip(ORDER, ['#55A868', '#C44E52', '#4C72B0', '#DD8452', '#8C8C8C']))
 for a, m in zip(axs, models):
     d = e[e.model == m]
     for i, g in enumerate(gs):
@@ -102,9 +99,9 @@ for a, m in zip(axs, models):
             s = d[(d.group == g) & (d.period == p)]; k, n = s[OUTCOME].sum(), len(s)
             if n < 30: v.append(np.nan); el.append(0); eh.append(0); continue
             l, h = wilson(k, n); v.append(k/n); el.append(k/n - l); eh.append(h - k/n)
-        a.bar(x + (i-1)*w, v, w, yerr=[el, eh], capsize=2, label=g, color=cols[g])
+        a.bar(x + (i - (len(gs) - 1) / 2) * w, v, w, yerr=[el, eh], capsize=2, label=g, color=cols[g])
     a.set_xticks(x, PLAB); a.set_title(short(m)); a.yaxis.set_major_formatter('{x:.0%}')
-axs[0].legend(frameon=False); f.suptitle(f'{OUTCOME} by community type (cells n<30 omitted)', y=1.02)
+axs[0].legend(frameon=False); f.suptitle(f'{OUTCOME} by collection category (cells n<30 omitted)', y=1.02)
 save(f, 'fig3_community_type')
 
 # ---- 4. parent-reply: observed gap vs same-subreddit/period null ----
@@ -132,10 +129,14 @@ for a, m in zip(axs, models):
 f.suptitle('P(reply hesitant | parent hesitant) minus P(... | parent not)', y=1.02)
 save(f, 'fig4_thread_null')
 
-s = pd.DataFrame(summary); f, a = plt.subplots(figsize=(6, 3.2))
-xi = np.arange(len(s))
-a.bar(xi - .2, s.observed, .4, color='#C44E52', label='observed')
-a.bar(xi + .2, s.null_mean, .4, color='gray', label='null (shared context only)')
-a.axhline(0, c='k', lw=.6); a.set_xticks(xi, s.model, rotation=15)
-a.yaxis.set_major_formatter('{x:+.0%}'); a.legend(frameon=False); a.set_title('Parent-reply gap: observed vs null'); save(f, 'fig5_thread_decomposed')
-print(s.round(3).to_string(index=False)); print(f'saved PNGs to {os.path.abspath(FIG_DIR)}')
+s = pd.DataFrame(summary)
+if len(s):
+    f, a = plt.subplots(figsize=(6, 3.2))
+    xi = np.arange(len(s))
+    a.bar(xi - .2, s.observed, .4, color='#C44E52', label='observed')
+    a.bar(xi + .2, s.null_mean, .4, color='gray', label='null (shared context only)')
+    a.axhline(0, c='k', lw=.6); a.set_xticks(xi, s.model, rotation=15)
+    a.yaxis.set_major_formatter('{x:+.0%}'); a.legend(frameon=False); a.set_title('Parent-reply gap: observed vs null'); save(f, 'fig5_thread_decomposed')
+    print(s.round(3).to_string(index=False)); print(f'saved PNGs to {os.path.abspath(FIG_DIR)}')
+else:
+    print('no parent-reply pairs: fig4/fig5 skipped')

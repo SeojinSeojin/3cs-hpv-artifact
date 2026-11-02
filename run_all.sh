@@ -57,16 +57,22 @@ fi
 if want 5; then
   say "5. analysis (CPU only)"
   E=$R/entries_matched.csv
-  $PY code/5_analysis/build_entries.py --sheet $RAW --gold $GOLD3C --corpus-glob "$R/corpus/corpus_*.csv" --out $R/entries.csv
+  $PY code/5_analysis/build_entries.py --sheet $RAW --gold $GOLD3C --final $FINAL --corpus-glob "$R/corpus/corpus_*.csv" --out $R/entries.csv
   $PY code/5_analysis/apply_matched_threshold.py --entries $R/entries.csv --preds $R/llm/predictions.csv --out $E
-  $PY code/5_analysis/analysis_mix.py      --entries $E | tee $R/analysis/mix.txt
-  $PY code/5_analysis/analysis_groups.py   --entries $E | tee $R/analysis/groups.txt
-  $PY code/5_analysis/analysis_ts.py       --entries $E --out $R/analysis/monthly.csv | tee $R/analysis/ts.txt
-  $PY code/5_analysis/analysis_threads.py  --entries $E | tee $R/analysis/threads.txt
-  $PY code/5_analysis/analysis_threadnull.py --entries $E --reps 200 | tee $R/analysis/threadnull.txt
-  $PY code/5_analysis/analysis_thread_overlap.py --entries $E --sheet $RAW --out $R/analysis/thread_overlap.csv --figdir $R/figs
-  for o in hesitant pred_confidence pred_complacency; do
-    $PY code/5_analysis/make_figures.py --entries $E --outcome $o --figdir $R/figs
+  # every analysis twice: all four models + ENSEMBLE, and ENSEMBLE alone
+  for set in all ensemble; do
+    if [[ $set == all ]]; then IN=$E; A=$R/analysis; F=$R/figs
+    else IN=${E%.csv}_ensemble.csv; A=$R/analysis_ensemble; F=$R/figs_ensemble; fi
+    mkdir -p $A $F
+    $PY code/5_analysis/analysis_mix.py      --entries $IN | tee $A/mix.txt
+    $PY code/5_analysis/analysis_groups.py   --entries $IN | tee $A/groups.txt
+    $PY code/5_analysis/analysis_ts.py       --entries $IN --out $A/monthly.csv | tee $A/ts.txt
+    $PY code/5_analysis/analysis_threads.py  --entries $IN | tee $A/threads.txt
+    $PY code/5_analysis/analysis_threadnull.py --entries $IN --reps 200 | tee $A/threadnull.txt
+    $PY code/5_analysis/analysis_thread_overlap.py --entries $IN --sheet $RAW --out $A/thread_overlap.csv --figdir $F
+    for o in hesitant pred_confidence pred_complacency; do
+      $PY code/5_analysis/make_figures.py --entries $IN --outcome $o --figdir $F
+    done
   done
 fi
 echo; echo "done: $STEPS"

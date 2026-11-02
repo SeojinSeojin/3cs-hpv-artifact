@@ -15,20 +15,38 @@ has_headers() {
   "$1" -c 'import os, sys, sysconfig; sys.exit(0 if os.path.exists(os.path.join(sysconfig.get_paths()["include"], "Python.h")) else 1)'
 }
 
+make_managed_venv() {
+  # uv otherwise reuses a system python3.12 if it finds one, headers or not
+  if ! command -v uv >/dev/null; then
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    export PATH="$HOME/.local/bin:$PATH"
+  fi
+  export UV_PYTHON_PREFERENCE=only-managed
+  uv python install 3.12
+  uv venv "$VENV" --python 3.12 --seed
+}
+
+# an existing venv without Python.h is rebuilt (packages come back from the lock)
+if [[ -x "$VENV/bin/python" ]] && ! has_headers "$VENV/bin/python"; then
+  echo ">> $VENV has no Python.h (triton/gpt-oss needs it); rebuilding it"
+  rm -rf "$VENV"
+fi
+
 if [[ ! -x "$VENV/bin/python" ]]; then
   if has_headers python3; then
     echo ">> creating $VENV with system python3"
     python3 -m venv "$VENV"
   else
-    echo ">> system python3 has no Python.h (triton needs it); using uv-managed Python 3.12"
-    if ! command -v uv >/dev/null; then
-      curl -LsSf https://astral.sh/uv/install.sh | sh
-      export PATH="$HOME/.local/bin:$PATH"
-    fi
-    uv venv "$VENV" --python 3.12 --seed
+    echo ">> system python3 has no Python.h; using a uv-managed Python 3.12"
+    make_managed_venv
   fi
 fi
-has_headers "$VENV/bin/python" || echo "!! WARNING: $VENV python has no Python.h; triton (gpt-oss) will fail. rm -rf $VENV and rerun."
+if ! has_headers "$VENV/bin/python"; then
+  echo "!! $VENV still has no Python.h. Rebuilding with a uv-managed Python."
+  rm -rf "$VENV"; make_managed_venv
+  has_headers "$VENV/bin/python" || { echo "!! could not get a Python with headers; see README"; exit 1; }
+fi
+echo ">> $VENV python: $("$VENV/bin/python" -c 'import sys; print(sys.executable, sys.version.split()[0])') (headers ok)"
 
 "$VENV/bin/python" -m pip install --upgrade pip
 "$VENV/bin/pip" install -r "$LOCK"

@@ -1,0 +1,58 @@
+# ---- data: Reddit text is not redistributed (see data/README.md) ----
+data/**
+!data/
+!data/*/
+!data/README.md
+!data/**/README.md
+# If the repo stays private and sharing labels is allowed, un-ignore them:
+# !data/labels/*.csv
+
+# label sheets passed around by hand (coders, review batches)
+*.xlsx
+*.xls
+coder*.csv
+relevance_gold*.csv
+to_judge.csv
+hpv_all*.csv
+
+# ---- outputs ----
+results/
+figs/
+*.log
+build_final_summary.txt
+
+# ---- scraper ----
+code/0_collect/.env
+code/0_collect/.progress.json
+code/0_collect/.progress.json.tmp
+code/0_collect/hpv_reddit_data.csv
+.env
+.progress.json*
+log.log
+
+# ---- Python environments and caches ----
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# model / kernel caches if pointed inside the repo
+.cache/
+hf_cache/
+.triton/
+
+# backups
+*.tar.gz
+backup_*
+
+# ---- editors and OS ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
