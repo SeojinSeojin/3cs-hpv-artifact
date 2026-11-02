@@ -358,15 +358,18 @@ def relevance_audit(d):
     return pd.DataFrame(rows)
 
 
-def thresholds_from_results(path):
+def thresholds_from_results(path, model):
     """Use the threshold chosen out-of-fold on the labelled data. Picking it
-    again on the corpus would be choosing a cut to suit the answer."""
+    again on the corpus would be choosing a cut to suit the answer.
+
+    `model` must be the model being scored. (An earlier version matched the
+    module default MODEL instead, so every model got Gemma's thresholds.)"""
     out = {}
     if not os.path.exists(path):
         return out
     r = pd.read_csv(path)
-    r = r[(r["method"] == METHOD) & (r["model"].astype(str).str.contains(
-        MODEL.split("/")[-1]))]
+    r = r[(r["method"] == METHOD) &
+          (r["model"].astype(str).str.split("/").str[-1] == model.split("/")[-1])]
     for ax in AXES:
         s = r[r["axis"] == ax]
         if len(s) and "median_threshold" in s and s["median_threshold"].notna().any():
@@ -423,7 +426,7 @@ def main():
         d = d[~d["in_gold"]].reset_index(drop=True)
         print(f"  --exclude-gold: scoring {len(d)} of {n0} (gold posts skipped)")
 
-    thr = thresholds_from_results(args.results)
+    thr = thresholds_from_results(args.results, args.model)
     if args.threshold is not None:
         thr = {ax: args.threshold for ax in AXES}
     for ax in AXES:
