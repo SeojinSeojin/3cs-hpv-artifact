@@ -1,0 +1,108 @@
+{
+  "prompt_sha256": "f92b81eeca51a2d4f4ea530b92cd98a17b7652fb731ca797bb0d70ffaebe3a96",
+  "first_started": "2026-11-15 17:45:18",
+  "mock": false,
+  "labelled_done": {
+    "stage": "labelled",
+    "finished": "2026-11-15 17:45:08",
+    "mock": false,
+    "prompt_sha256": "f92b81eeca51a2d4f4ea530b92cd98a17b7652fb731ca797bb0d70ffaebe3a96",
+    "n": 203,
+    "models": [
+      "microsoft/Phi-4-mini-instruct",
+      "google/gemma-4-E4B-it",
+      "Qwen/Qwen3.5-9B",
+      "openai/gpt-oss-20b"
+    ],
+    "thresholds": [
+      {
+        "method": "M1_definition",
+        "model": "Phi-4-mini-instruct",
+        "threshold": 0.6224977620716753
+      },
+      {
+        "method": "M1_definition",
+        "model": "gemma-4-E4B-it",
+        "threshold": 0.20181326568126678
+      },
+      {
+        "method": "M1_definition",
+        "model": "Qwen3.5-9B",
+        "threshold": 0.3488196134567261
+      },
+      {
+        "method": "M1_definition",
+        "model": "gpt-oss-20b",
+        "threshold": 0.5621755082031776
+      },
+      {
+        "method": "M1_comp_v2",
+        "model": "Phi-4-mini-instruct",
+        "threshold": 0.11923818290233612
+      },
+      {
+        "method": "M1_comp_v2",
+        "model": "gemma-4-E4B-it",
+        "threshold": 0.01871432042841257
+      },
+      {
+        "method": "M1_comp_v2",
+        "model": "Qwen3.5-9B",
+        "threshold": 0.32098895619655476
+      },
+      {
+        "method": "M1_comp_v2",
+        "model": "gpt-oss-20b",
+        "threshold": 0.2018123099516178
+      },
+      {
+        "method": "M2_comp_v2",
+        "model": "Phi-4-mini-instruct",
+        "threshold": 0.5621505544103426
+      },
+      {
+        "method": "M2_comp_v2",
+        "model": "gemma-4-E4B-it",
+        "threshold": 0.004884059380354589
+      },
+      {
+        "method": "M2_comp_v2",
+        "model": "Qwen3.5-9B",
+        "threshold": 0.188590743932231
+      },
+      {
+        "method": "M2_comp_v2",
+        "model": "gpt-oss-20b",
+        "threshold": 0.6224570644312891
+      }
+    ]
+  },
+  "prompts": {
+    "axis": "complacency",
+    "system_prompt": "You are a careful annotator labelling Reddit posts for a public-health study of HPV vaccine hesitancy. You answer one yes/no question at a time about a single post. Judge only what the post itself says or clearly implies. Do not infer beyond the text and do not use outside knowledge about the author. Answer with exactly one word: Yes or No.",
+    "user_wrapper": "Post:\n\"\"\"\n{post}\n\"\"\"\n\nQuestion: {question}\n\nAnswer Yes or No.",
+    "max_chars": 3000,
+    "scorer_version": "postlevel_hesitancy_v3_maxlen3000",
+    "readout": "next-token P(Yes) vs P(No), renormalised over the two (run_hesitancy.LLMScorer)",
+    "conditions": {
+      "M1V2.COMP": "Does the post treat HPV vaccination as unnecessary or not worth getting, stated directly or implied, because HPV or HPV-related cancer is not seen as a threat (for example, low risk, not sexually active, the infection clears on its own, or screening is enough)? Answer No if the only reason given is distrust of the vaccine's safety or effectiveness, or cost or access.",
+      "M2V2.A": "Does the post treat HPV vaccination as unnecessary, optional, or not worth getting, whether stated directly, implied, or suggested indirectly?",
+      "M2V2.B": "Is the only reason the post gives for not needing HPV vaccination distrust of the vaccine's safety or effectiveness, or its cost or access? (Answer No if the post gives no reason, or if it gives any other reason, such as low risk of HPV or HPV-related cancer.)"
+    },
+    "methods": {
+      "M1_comp_v2": {
+        "conditions": [
+          "M1V2.COMP"
+        ],
+        "rule": "score = P(M1V2.COMP = Yes)"
+      },
+      "M2_comp_v2": {
+        "conditions": [
+          "M2V2.A",
+          "M2V2.B"
+        ],
+        "rule": "score = min(P(M2V2.A = Yes), 1 - P(M2V2.B = Yes))"
+      }
+    }
+  }
+}

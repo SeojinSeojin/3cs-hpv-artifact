@@ -1,0 +1,13 @@
+mock,method,model,threshold
+False,M1_definition,Phi-4-mini-instruct,0.6224977620716753
+False,M1_definition,gemma-4-E4B-it,0.20181326568126678
+False,M1_definition,Qwen3.5-9B,0.3488196134567261
+False,M1_definition,gpt-oss-20b,0.5621755082031776
+False,M1_comp_v2,Phi-4-mini-instruct,0.11923818290233612
+False,M1_comp_v2,gemma-4-E4B-it,0.01871432042841257
+False,M1_comp_v2,Qwen3.5-9B,0.32098895619655476
+False,M1_comp_v2,gpt-oss-20b,0.2018123099516178
+False,M2_comp_v2,Phi-4-mini-instruct,0.5621505544103426
+False,M2_comp_v2,gemma-4-E4B-it,0.004884059380354589
+False,M2_comp_v2,Qwen3.5-9B,0.188590743932231
+False,M2_comp_v2,gpt-oss-20b,0.6224570644312891

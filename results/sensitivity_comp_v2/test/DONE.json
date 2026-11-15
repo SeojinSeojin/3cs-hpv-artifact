@@ -1,0 +1,15 @@
+{
+  "stage": "test",
+  "finished": "2026-11-15 17:48:26",
+  "mock": false,
+  "prompt_sha256": "f92b81eeca51a2d4f4ea530b92cd98a17b7652fb731ca797bb0d70ffaebe3a96",
+  "n": 100,
+  "models": [
+    "microsoft/Phi-4-mini-instruct",
+    "google/gemma-4-E4B-it",
+    "Qwen/Qwen3.5-9B",
+    "openai/gpt-oss-20b"
+  ],
+  "n_boot": 1000,
+  "seed": 0
+}
