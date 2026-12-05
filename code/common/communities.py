@@ -1,6 +1,6 @@
 """
 communities.py - subreddit groups, taken from the collection categories in
-code/0_collect/scrape_reddit.py (SUBREDDIT_CATEGORIES).
+code/0_collect/scrape-reddit.py (SUBREDDIT_CATEGORIES).
 
 The groups were fixed before any data were seen, at collection time, and the
 collection cannot be repeated, so analyses use them as they are rather than a

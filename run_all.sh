@@ -8,8 +8,9 @@ cd "$(dirname "$0")"; source env.sh
 PY="${PY:-$( [[ -x .venv-llm/bin/python ]] && echo .venv-llm/bin/python || echo python )}"
 
 RAW=data/raw/hpv_all.xlsx
-GOLD3C=data/labels/gold_merged.csv           # 3Cs gold, 542 posts
-RELGOLD=data/labels/relevance_gold_v5.csv    # relevance gold, 100 / 100
+GOLD3C=data/labels/gold_merged.csv           # labelled set, 542 entries (first author)
+RELGOLD=data/labels/relevance_gold_v5.csv    # relevance validation set, 100 / 100
+CODERS="data/labels/coder1.xlsx data/labels/coder2.xlsx"   # held-out test set, 100 entries
 FINAL=data/derived/hpv_all_final.csv
 R=results
 MODELS="microsoft/Phi-4-mini-instruct google/gemma-4-E4B-it Qwen/Qwen3.5-9B openai/gpt-oss-20b"
@@ -17,16 +18,16 @@ HPV_SUBS="HPV PreCervicalCancer Warts"       # HPV-dedicated: kept without the m
 STEPS="${*:-1 2 3 4 5}"
 want() { [[ " $STEPS " == *" $1 "* ]]; }
 say() { echo; echo "=== $* ==="; }
-mkdir -p $R/analysis $R/corpus
+mkdir -p $R/analysis $R/corpus $R/iaa
 
 if want 1; then
-  say "1. relevance filter: accuracy on the labelled set"
+  say "1. relevance filter on the validation set (S1 Table)"
   $PY code/1_relevance/run_relevance.py --gold $RELGOLD --sheet $RAW --outdir $R/relevance/labelled --models $MODELS
   $PY code/1_relevance/relevance_report.py --rundirs $R/relevance/labelled --out $R/relevance/relevance_report.md
 fi
 
 if want 2; then
-  say "2. final corpus: study period + relevance"
+  say "2. final corpus: study period + relevance filter (Fig 1, Table 2)"
   $PY code/2_corpus/build_final.py list  --sheet $RAW --gold3c $GOLD3C --labels $RELGOLD --keep-subs $HPV_SUBS --out $FINAL
   $PY code/1_relevance/run_relevance.py --corpus data/derived/to_judge.csv --sheet $RAW --outdir $R/relevance/corpus --models $MODELS
   $PY code/2_corpus/build_final.py build --sheet $RAW --gold3c $GOLD3C --labels $RELGOLD --keep-subs $HPV_SUBS --out $FINAL \
@@ -35,23 +36,22 @@ if want 2; then
 fi
 
 if want 3; then
-  say "3. 3Cs classifier on the labelled set (M1_definition is the main method)"
-  # As './run.sh llm' in the original launcher (archive/run.sh), minus convenience.
+  say "3a. classifier on the labelled set: naive, definition (main) and facet prompts (Table 3, S4 Table)"
   $PY code/common/run_hesitancy.py $GOLD3C --outdir $R/llm --modes llm \
          --methods M1_naive M1_definition M2_facets --axes confidence complacency \
          --llm-models default --llm-batch-size 8 --bootstrap 2000
-  $PY code/3_classifier/power.py --n 261 | tee $R/power.txt
+  say "3b. held-out test set, thresholds fixed on the labelled set (Table 4)"
+  $PY code/tools/iaa_agreement.py --coders $CODERS --score --preds $R/llm/predictions.csv \
+         --cache $R/iaa_llm_scores_cache.csv --outdir $R/iaa | tee $R/iaa/test_set.txt
 fi
 
 if want 4; then
-  say "4. score the final corpus (gold posts keep their human labels)"
+  say "4. score the final corpus (labelled entries keep their human labels)"
   for m in $MODELS; do
     s=${m##*/}
     $PY code/4_scoring/run_full_corpus.py --sheet $FINAL --gold $GOLD3C --results $R/llm/results.csv \
            --model $m --exclude-gold --out $R/corpus/corpus_$s.csv --report $R/corpus/report_$s.md
   done
-  $PY code/4_scoring/prevalence.py --preds $R/llm/predictions.csv --corpus-glob "$R/corpus/corpus_*.csv" \
-         --out $R/prevalence_comparison.csv
 fi
 
 if want 5; then
@@ -59,20 +59,25 @@ if want 5; then
   E=$R/entries_matched.csv
   $PY code/5_analysis/build_entries.py --sheet $RAW --gold $GOLD3C --final $FINAL --corpus-glob "$R/corpus/corpus_*.csv" --out $R/entries.csv
   $PY code/5_analysis/apply_matched_threshold.py --entries $R/entries.csv --preds $R/llm/predictions.csv --out $E
-  # every analysis twice: all four models + ENSEMBLE, and ENSEMBLE alone
+  # every analysis twice: all four models + ENSEMBLE (S2/S3 Tables), and ENSEMBLE alone (main text)
   for set in all ensemble; do
     if [[ $set == all ]]; then IN=$E; A=$R/analysis; F=$R/figs
     else IN=${E%.csv}_ensemble.csv; A=$R/analysis_ensemble; F=$R/figs_ensemble; fi
     mkdir -p $A $F
-    $PY code/5_analysis/analysis_mix.py      --entries $IN | tee $A/mix.txt
-    $PY code/5_analysis/analysis_groups.py   --entries $IN | tee $A/groups.txt
-    $PY code/5_analysis/analysis_ts.py       --entries $IN --out $A/monthly.csv | tee $A/ts.txt
-    $PY code/5_analysis/analysis_threads.py  --entries $IN | tee $A/threads.txt
-    $PY code/5_analysis/analysis_threadnull.py --entries $IN --reps 200 | tee $A/threadnull.txt
-    $PY code/5_analysis/analysis_thread_overlap.py --entries $IN --sheet $RAW --out $A/thread_overlap.csv --figdir $F
+    $PY code/5_analysis/analysis_mix.py      --entries $IN | tee $A/mix.txt          # period rates, standardization
+    $PY code/5_analysis/analysis_groups.py   --entries $IN | tee $A/groups.txt       # community type (Fig 4)
+    $PY code/5_analysis/analysis_ts.py       --entries $IN --out $A/monthly.csv | tee $A/ts.txt   # interrupted time series (Fig 3)
+    $PY code/5_analysis/analysis_threads.py  --entries $IN | tee $A/threads.txt      # parent-reply model
+    $PY code/5_analysis/analysis_threadnull.py --entries $IN --reps 200 | tee $A/threadnull.txt  # shuffled baseline (Fig 5)
+    $PY code/5_analysis/analysis_thread_overlap.py --entries $IN --sheet $RAW --out $A/thread_overlap.csv --figdir $F --reps 500
     for o in hesitant pred_confidence pred_complacency; do
-      $PY code/5_analysis/make_figures.py --entries $IN --outcome $o --figdir $F
+      $PY code/5_analysis/make_figures.py --entries $IN --outcome $o --figdir $F   # Fig 2, S1/S2 Figs
     done
   done
+  # these need the individual models, so they run on the all-model file only
+  $PY code/5_analysis/rates_by_model.py   --entries $E --out $R/analysis/rates_by_model.csv | tee $R/analysis/rates_by_model.txt   # S2 Table
+  $PY code/5_analysis/model_agreement.py  --entries $E --outdir $R/analysis | tee $R/analysis/model_agreement.txt          # Table 5, S6 Table
+  $PY code/5_analysis/coder_thresholds.py --entries $E --thresholds ${E%.csv}_thresholds.csv --coders $CODERS \
+         --out $R/analysis/coder_thresholds.csv | tee $R/analysis/coder_thresholds.txt                                    # Table 6, S5 Table
 fi
 echo; echo "done: $STEPS"

@@ -4,8 +4,9 @@ data/**
 !data/*/
 !data/README.md
 !data/**/README.md
-# If the repo stays private and sharing labels is allowed, un-ignore them:
-# !data/labels/*.csv
+# public release: entry IDs, metadata, labels and model scores, no text
+# (written by code/tools/make_release.py)
+!data/release/*.csv
 
 # label sheets passed around by hand (coders, review batches)
 *.xlsx
@@ -20,6 +21,13 @@ results/
 figs/
 *.log
 build_final_summary.txt
+
+# manuscript drafts, submission exports, and rendering/QA intermediates
+/review_build/
+/submission_files/
+/submission_files.zip
+/PLOS_ONE_HPV_v5_review_draft.docx
+/REVIEW_REPORT.md
 
 # ---- scraper ----
 code/0_collect/.env

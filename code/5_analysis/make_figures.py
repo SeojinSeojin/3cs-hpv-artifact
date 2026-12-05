@@ -81,7 +81,7 @@ ds = d0.groupby('month').group.apply(lambda s: (s == 'vaccine_focused').mean()).
 ds.index = pd.PeriodIndex(ds.index, freq='M').to_timestamp()
 a2.fill_between(ds.index, ds.values, color='gray', alpha=.5)
 for a in (a1, a2):
-    for t in ('2020-03-01', '2023-05-01'): a.axvline(pd.Timestamp(t), ls='--', c='k', lw=.8)
+    for t in ('2020-02-01', '2023-05-01'): a.axvline(pd.Timestamp(t), ls='--', c='k', lw=.8)
 a1.set_ylabel(f'{OUTCOME} rate'); a1.yaxis.set_major_formatter('{x:.0%}'); a1.legend(frameon=False, ncol=4)
 a2.set_ylabel('vaccine-focused\nshare'); a2.yaxis.set_major_formatter('{x:.0%}')
 a1.set_title('Monthly rate (3-month rolling); dashed = Covid start, PHE end')

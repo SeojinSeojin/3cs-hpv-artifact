@@ -1,16 +1,17 @@
 # Step 0: collection (not re-runnable to the same result)
 
-Put the scraper here as `scrape_reddit.py`. It is kept for transparency, not reproduction:
-Reddit listings return at most ~1000 posts each, deleted or removed content disappears,
-and the API changes, so a new run gives a different corpus. The released starting point
-is `data/raw/hpv_all.xlsx`.
+`scrape-reddit.py` is the script that collected the corpus (June 29, 2026). It is kept for
+transparency, not reproduction: Reddit listings return at most ~1000 posts each, deleted or
+removed content disappears, and the API changes, so a new run gives a different corpus. The
+analyses start from the collected snapshot, `data/raw/hpv_all.xlsx` (not distributed; see
+[data/README.md](../../data/README.md)).
 
 Before a fresh run set `RESUME_FROM = None` (it was left at `"skeptic"` after a resumed run).
 
 ```bash
 pip install -r requirements-scrape.txt
 cp .env.example .env      # fill in Reddit API credentials
-python scrape_reddit.py   # -> hpv_reddit_data.csv
+python scrape-reddit.py   # -> hpv_reddit_data.csv
 ```
 
 ## How posts were selected (matters for interpretation)

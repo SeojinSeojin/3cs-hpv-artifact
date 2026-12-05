@@ -76,7 +76,7 @@ def main():
     })
     c_par = col(x, "parent_comment_id")
     # parent_comment_id is stored without the type prefix ('er26kx1'), while
-    # entry_id carries it ('t1_er26kx1'), so a naive join matches nothing.
+    # entry_id carries it ('t1_abc1234'), so a naive join matches nothing.
     # 54% of comments have no parent at all: those are top-level replies whose
     # submission is not recorded anywhere in the sheet, so their thread cannot
     # be recovered from this file. They keep their own id and stand alone.

@@ -25,7 +25,7 @@ import pandas as pd
 
 PERIODS = ["PRE_COVID", "COVID", "POST_COVID"]
 
-from communities import category, ORDER   # collection categories (scrape_reddit.py)
+from communities import category, ORDER   # collection categories (scrape-reddit.py)
 
 REF = "vaccine_focused"   # reference group in the interaction model
 
