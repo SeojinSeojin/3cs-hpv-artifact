@@ -1,0 +1,15 @@
+{
+  "title": "Code and de-identified data for: HPV vaccine hesitancy in Reddit discussions before, during, and after the COVID-19 pandemic: An analysis using large language models",
+  "upload_type": "software",
+  "description": "Code and de-identified data accompanying the manuscript submitted to PLOS ONE. The pipeline classifies HPV-related Reddit posts and comments on the confidence and complacency dimensions of the WHO SAGE 3Cs model of vaccine hesitancy with four open-weight large language models, and compares hesitancy across the pre-COVID, COVID and post-COVID periods. The data release contains pseudonymous IDs, metadata, human labels and model scores; post text and Reddit IDs are not included.",
+  "license": "MIT",
+  "creators": [
+    {"name": "Jin, Seok Won", "affiliation": "The University of Memphis", "orcid": "0000-0003-1991-9335"},
+    {"name": "Kim, Seojin", "affiliation": "North Carolina State University"},
+    {"name": "Melton, Chad", "affiliation": "Oak Ridge National Laboratory"},
+    {"name": "Lee, Sohye", "affiliation": "The University of Memphis"},
+    {"name": "Yang, Yong", "affiliation": "The University of Memphis"},
+    {"name": "Won, Myounggyu", "affiliation": "The University of Memphis"}
+  ],
+  "keywords": ["HPV vaccine", "vaccine hesitancy", "Reddit", "large language models", "3Cs model", "COVID-19"]
+}
