@@ -72,7 +72,7 @@ def main():
     pd.set_option("display.width", 200)
     print("=== agreement among the four models (Table 5) ===")
     print(O.to_string(index=False))
-    print("\n=== pairwise agreement / Cohen's kappa (S6 Table) ===")
+    print("\n=== pairwise agreement / Cohen's kappa (S3 Table) ===")
     print(P.to_string(index=False))
 
 

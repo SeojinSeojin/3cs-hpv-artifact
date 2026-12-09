@@ -36,7 +36,7 @@ if want 2; then
 fi
 
 if want 3; then
-  say "3a. classifier on the labelled set: naive, definition (main) and facet prompts (Table 3, S4 Table)"
+  say "3a. classifier on the labelled set: naive, definition (main) and facet prompts (Table 3, S2 Table)"
   $PY code/common/run_hesitancy.py $GOLD3C --outdir $R/llm --modes llm \
          --methods M1_naive M1_definition M2_facets --axes confidence complacency \
          --llm-models default --llm-batch-size 8 --bootstrap 2000
@@ -59,7 +59,7 @@ if want 5; then
   E=$R/entries_matched.csv
   $PY code/5_analysis/build_entries.py --sheet $RAW --gold $GOLD3C --final $FINAL --corpus-glob "$R/corpus/corpus_*.csv" --out $R/entries.csv
   $PY code/5_analysis/apply_matched_threshold.py --entries $R/entries.csv --preds $R/llm/predictions.csv --out $E
-  # every analysis twice: all four models + ENSEMBLE (S2/S3 Tables), and ENSEMBLE alone (main text)
+  # every analysis twice: all four models + ENSEMBLE (S4/S5 Tables), and ENSEMBLE alone (main text)
   for set in all ensemble; do
     if [[ $set == all ]]; then IN=$E; A=$R/analysis; F=$R/figs
     else IN=${E%.csv}_ensemble.csv; A=$R/analysis_ensemble; F=$R/figs_ensemble; fi
@@ -75,9 +75,9 @@ if want 5; then
     done
   done
   # these need the individual models, so they run on the all-model file only
-  $PY code/5_analysis/rates_by_model.py   --entries $E --out $R/analysis/rates_by_model.csv | tee $R/analysis/rates_by_model.txt   # S2 Table
-  $PY code/5_analysis/model_agreement.py  --entries $E --outdir $R/analysis | tee $R/analysis/model_agreement.txt          # Table 5, S6 Table
+  $PY code/5_analysis/rates_by_model.py   --entries $E --out $R/analysis/rates_by_model.csv | tee $R/analysis/rates_by_model.txt   # S4 Table
+  $PY code/5_analysis/model_agreement.py  --entries $E --outdir $R/analysis | tee $R/analysis/model_agreement.txt          # Table 5, S3 Table
   $PY code/5_analysis/coder_thresholds.py --entries $E --thresholds ${E%.csv}_thresholds.csv --coders $CODERS \
-         --out $R/analysis/coder_thresholds.csv | tee $R/analysis/coder_thresholds.txt                                    # Table 6, S5 Table
+         --out $R/analysis/coder_thresholds.csv | tee $R/analysis/coder_thresholds.txt                                    # Table 6, S6 Table
 fi
 echo; echo "done: $STEPS"

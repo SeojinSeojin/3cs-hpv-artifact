@@ -65,10 +65,10 @@ The analyses that depend only on model scores and labels can be reproduced from 
 ```bash
 source env.sh
 E=data/release/model_scores.csv
-python code/5_analysis/rates_by_model.py   --entries $E                 # S2 Table
-python code/5_analysis/model_agreement.py  --entries $E                 # Table 5, S6 Table
+python code/5_analysis/rates_by_model.py   --entries $E                 # S4 Table
+python code/5_analysis/model_agreement.py  --entries $E                 # Table 5, S3 Table
 python code/5_analysis/coder_thresholds.py --entries $E \
-       --thresholds data/release/thresholds.csv --coders data/release/labels_test_set.csv   # Table 6, S5 Table
+       --thresholds data/release/thresholds.csv --coders data/release/labels_test_set.csv   # Table 6, S6 Table
 python code/5_analysis/analysis_mix.py     --entries data/release/model_scores_ensemble.csv  # period rates, standardization
 ```
 
