@@ -78,12 +78,23 @@ def main():
         c = com.dropna(subset=["period", "subreddit"]).copy()
         c["yv"] = c[y].astype(int)
         c["period"] = pd.Categorical(c["period"], categories=PERIODS)
+        # A subreddit whose paired replies all have the same label has a fixed
+        # effect at +/- infinity, so the fit does not converge; it carries no
+        # information about the parent effect, so drop it.
+        share = c.groupby("subreddit")["yv"].transform("mean")
+        drop = sorted(c.loc[(share == 0) | (share == 1), "subreddit"].unique())
+        if drop:
+            print(f"\n  dropped {len(drop)} subreddit(s) whose paired replies "
+                  f"all have the same label ({(c.subreddit.isin(drop)).sum()} "
+                  f"pairs): {', '.join(drop)}")
+            c = c[~c.subreddit.isin(drop)]
         try:
             f = smf.logit("yv ~ parent_hesitant * C(period) + C(subreddit)",
                           data=c).fit(disp=0,
                                       cov_type="cluster",
                                       cov_kwds={"groups": c["thread_id"]})
-            print("\n  logit, SEs clustered by thread")
+            print(f"\n  logit, SEs clustered by thread (n = {len(c)}, "
+                  f"converged: {f.mle_retvals['converged']})")
             for k in f.params.index:
                 if "parent_hesitant" in k:
                     print(f"    {k:<42}OR {np.exp(f.params[k]):>7.3f}"
