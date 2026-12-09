@@ -181,7 +181,7 @@ for a, m in zip(axs, models):
     a.axvline(obs, c='#C44E52', lw=2, label=f'Observed ({obs:+.1%})')
     label(a, m); a.xaxis.set_major_locator(MultipleLocator(0.02)); a.xaxis.set_major_formatter('{x:+.0%}')
     a.set_xlabel('Difference in reply hesitancy rate\n(hesitant minus non-hesitant parent)')
-    a.legend(fontsize=8)
+    top_legend(a, 2)
     summary.append(dict(model=short(m), observed=obs, null_mean=null.mean(),
                         excess=obs - null.mean(), p=max((null >= obs).mean(), 1/REPS)))
 axs[0].set_ylabel('Number of draws')
