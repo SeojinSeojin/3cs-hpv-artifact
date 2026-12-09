@@ -71,7 +71,7 @@ if want 5; then
     $PY code/5_analysis/analysis_threadnull.py --entries $IN --reps 200 | tee $A/threadnull.txt  # shuffled baseline (Fig 5)
     $PY code/5_analysis/analysis_thread_overlap.py --entries $IN --sheet $RAW --out $A/thread_overlap.csv --figdir $F --reps 500
     for o in hesitant pred_confidence pred_complacency; do
-      $PY code/5_analysis/make_figures.py --entries $IN --outcome $o --figdir $F   # Fig 2, S1/S2 Figs
+      $PY code/5_analysis/make_figures.py --entries $IN --outcome $o --figdir $F   # Figs 2-5, S1/S2 Figs (300 dpi TIFF + PNG)
     done
   done
   # these need the individual models, so they run on the all-model file only
