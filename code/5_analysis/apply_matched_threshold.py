@@ -3,7 +3,7 @@
 apply_matched_threshold.py - re-threshold corpus predictions so each model's
 predicted positive rate on the labelled set equals the true rate.
 
-The F1-optimal cut spreads the four models' corpus prevalence 21-44%; the
+The F1-optimal cut spreads the four models' corpus prevalence 21-28%; the
 matched cut brings them within a few points. Thresholds come from the
 labelled-set run (M1_definition scores); the corpus keeps its p_* scores and
 gets new pred_* / hesitant columns.
