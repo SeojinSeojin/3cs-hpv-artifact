@@ -193,6 +193,28 @@ LARGE_SWEEP = [
 
 SWEEPS = {"default": DEFAULT_SWEEP, "small": SMALL_SWEEP, "large": LARGE_SWEEP}
 
+# Hugging Face commits for the four paper models. The original runs (Jul-Oct
+# 2026) loaded `main`; for Phi, Qwen and gpt-oss `main` has not changed since
+# before then. Gemma changed on 2026-07-15/20 and 2026-11-03: ee0ef602 is the
+# last commit before the runs ended; the pre-July candidate is a4c2d58b.
+# Override with HF_REVISIONS="repo=commit,repo=commit".
+REVISIONS = {
+    "microsoft/Phi-4-mini-instruct": "cfbefacb99257ffa30c83adab238a50856ac3083",
+    "google/gemma-4-E4B-it":         "ee0ef6023621cff504d758262d4e04895a5af4a2",
+    "Qwen/Qwen3.5-9B":               "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "openai/gpt-oss-20b":            "6cee5e81ee83917806bbde320786a8fb61efebee",
+}
+
+
+def revision(model_id):
+    """Pinned commit for a model (None = latest `main`)."""
+    import os
+    for pair in filter(None, os.environ.get("HF_REVISIONS", "").split(",")):
+        repo, _, rev = pair.strip().partition("=")
+        if repo == model_id:
+            return rev
+    return REVISIONS.get(model_id)
+
 
 def spec(model_id):
     """Registry entry for a model, with safe defaults for unknown IDs."""
@@ -263,18 +285,20 @@ def load_lm(model_id, dtype="bfloat16", load_4bit=False, batch_padding=True):
 
     preflight(model_id)
     s = spec(model_id)
+    rev = revision(model_id)
+    print(f"  [{model_id}] revision {rev or 'main (unpinned)'}")
 
-    tok = AutoTokenizer.from_pretrained(model_id)
+    tok = AutoTokenizer.from_pretrained(model_id, revision=rev)
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
     if batch_padding:
         tok.padding_side = "left"
 
-    kw = {"device_map": "auto"}
+    kw = {"device_map": "auto", "revision": rev}
     prequant = bool(s.get("prequant"))
     if not prequant:
         try:
-            cfg = AutoConfig.from_pretrained(model_id)
+            cfg = AutoConfig.from_pretrained(model_id, revision=rev)
             prequant = getattr(cfg, "quantization_config", None) is not None
         except Exception:
             cfg = None
